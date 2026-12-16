@@ -1,5 +1,6 @@
 -- SAMASTA AWARD — Top of Member
--- Cara pakai: Supabase > SQL Editor > tempel semua > GANTI PASSWORD di bawah > Run.
+-- Cara pakai: Supabase > SQL Editor > tempel SEMUA > Run. Aman dijalankan ulang, data tidak hilang.
+-- CATATAN: admin TANPA password. Siapa pun yang tahu alamat web bisa mengelola data.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -132,10 +133,6 @@ language plpgsql security definer set search_path = public, extensions as $$
 declare s sa_settings; n text;
 begin
   select * into s from sa_settings;
-  if p_pass = 'GANTI-' || 'PASSWORD-INI' then raise exception 'Ganti password bawaan di supabase.sql dulu'; end if;
-  if crypt(coalesce(p_pass,''), s.pass_hash) <> s.pass_hash then
-    perform pg_sleep(1); raise exception 'Password admin salah'; end if;
-
   if p_action = 'settings' then
     update sa_settings set title = p_data->>'title', deadline = (p_data->>'deadline')::timestamptz,
       voting_open = (p_data->>'voting_open')::boolean, show_results = (p_data->>'show_results')::boolean where id = 1;
@@ -165,9 +162,6 @@ begin
     delete from sa_votes where true;
   elsif p_action = 'new_token' then
     update sa_settings set nom_token = replace(gen_random_uuid()::text,'-','') where id = 1;
-  elsif p_action = 'password' then
-    if length(coalesce(p_data->>'password','')) < 8 then raise exception 'Password minimal 8 karakter'; end if;
-    update sa_settings set pass_hash = crypt(p_data->>'password', gen_salt('bf')) where id = 1;
   elsif p_action <> 'get' then raise exception 'Aksi tidak dikenal';
   end if;
 

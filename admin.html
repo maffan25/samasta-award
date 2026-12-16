@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Admin — Samasta Award</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
   body{background:#fff6d2}
   .wrap{max-width:860px;margin:0 auto;padding:18px 16px 60px}
@@ -35,13 +35,9 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="brand"><img src="assets/logo.png" alt=""><div><b>Samasta Award</b><small>Panel Admin</small></div><span class="demo" id="demo" hidden>MODE DEMO · password: admin</span></header>
+  <header class="brand"><img src="assets/logo.png" alt=""><div><b>Samasta Award</b><small>Panel Admin</small></div><span class="demo" id="demo" hidden>MODE DEMO</span></header>
 
-  <form class="box" id="login" style="max-width:380px;margin:40px auto">
-    <h2>Masuk</h2>
-    <label class="f">Password admin<input type="password" id="pass" autocomplete="current-password" required></label>
-    <div class="acts"><button class="btn">Masuk</button></div>
-  </form>
+  <div class="box" id="load"><p id="status" style="font-size:12px;font-weight:700;overflow-wrap:anywhere"></p><p id="lerr" role="alert" style="font-size:13px;font-weight:700;color:#b3261e;margin-top:8px;overflow-wrap:anywhere">Memuat…</p></div>
 
   <div id="app" hidden>
     <nav class="tabs" id="tabs">
@@ -55,27 +51,33 @@
   </div>
 </div>
 
-<script src="config.js"></script>
-<script src="app.js"></script>
-<script src="qr.js"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
+<script src="qr.js?v=4"></script>
 <script>
-let pass = '', D = null, tab = 'set', edit = null, newPhoto = null;
+let D = null, tab = 'set', edit = null, newPhoto = null;
 $('#demo').hidden = !DEMO;
+$('#status').textContent = 'Versi 4 · ' + (DEMO
+  ? 'MODE DEMO: config.js belum terisi'
+  : 'Memakai Supabase: ' + window.SAMASTA_CONFIG.SUPABASE_URL.replace('https://', ''));
+const explain = m =>
+  /could not find the function|schema cache/i.test(m) ? 'Database belum siap: jalankan seluruh supabase.sql di SQL Editor.' :
+  /failed to fetch|load failed|networkerror/i.test(m) ? 'Tidak bisa menghubungi Supabase. Cek internet, URL di config.js, dan apakah project sedang di-pause.' :
+  /password/i.test(m) ? 'Database masih meminta password: jalankan supabase.sql yang baru di SQL Editor.' : m;
 
 async function act(action, data, okMsg) {
   try {
-    D = await api('sa_admin', { p_pass: pass, p_action: action, p_data: data || {} });
+    D = await api('sa_admin', { p_pass: '', p_action: action, p_data: data || {} });
     if (okMsg) toast(okMsg);
     render(); return true;
   } catch (x) { toast(x.message); return false; }
 }
-$('#login').onsubmit = async e => {
-  e.preventDefault(); pass = $('#pass').value;
+(async () => {
   try {
-    D = await api('sa_admin', { p_pass: pass, p_action: 'get', p_data: {} });
-    $('#login').hidden = true; $('#app').hidden = false; render();
-  } catch (x) { toast(x.message); }
-};
+    D = await api('sa_admin', { p_pass: '', p_action: 'get', p_data: {} });
+    $('#load').hidden = true; $('#app').hidden = false; render();
+  } catch (x) { $('#lerr').textContent = explain(x.message); }
+})();
 $('#tabs').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   tab = b.dataset.t; edit = null; newPhoto = null;
@@ -101,9 +103,6 @@ const views = {
         <label class="check"><input type="checkbox" id="open" ${s.voting_open?'checked':''}> Voting dibuka</label>
         <label class="check"><input type="checkbox" id="show" ${s.show_results?'checked':''}> Ranking boleh dilihat anggota</label>
         <div class="acts"><button class="btn">Simpan</button></div></form>
-      <form class="box" id="fpass"><h2>Ganti password</h2>
-        <label class="f">Password baru (minimal 8 karakter)<input type="password" id="np" minlength="8" autocomplete="new-password" required></label>
-        <div class="acts"><button class="btn alt">Ganti</button></div></form>
       <div class="box"><h2>Zona bahaya</h2><p class="help">Hapus semua suara (misalnya setelah uji coba). Kandidat dan kode pemilih tetap ada.</p>
         <div class="acts"><button class="btn bad" data-a="reset">Reset semua suara</button></div></div>`;
   },
@@ -172,8 +171,6 @@ function render() {
   if (tab === 'qr') drawQR();
   const on = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('.btn:not([type=button])'); b.disabled = true; try { await fn(); } catch (x) { toast(x.message); } b.disabled = false; }; };
   on('#fset', () => act('settings', { title: $('#title').value.trim(), deadline: new Date($('#deadline').value).toISOString(), voting_open: $('#open').checked, show_results: $('#show').checked }, 'Pengaturan disimpan'));
-  on('#fpass', async () => { const p = $('#np').value, old = pass;
-    try { await api('sa_admin', { p_pass: old, p_action: 'password', p_data: { password: p } }); pass = p; await act('get', {}, 'Password diganti'); } catch (x) { toast(x.message); } });
   on('#funit', () => act('add_units', { names: $('#names').value.split('\n') }, 'Ditambahkan'));
   on('#fvoter', () => act('add_voters', { names: $('#vnames').value.split('\n') }, 'Kode pemilih dibuat'));
   on('#fcand', async () => {

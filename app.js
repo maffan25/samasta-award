@@ -71,7 +71,6 @@
       d.candidates.push({ id: uid(), name: a.p_name.trim(), unit_id: u.id, photo: a.p_photo }); save(d); return { ok: true };
     },
     sa_admin: (d, a) => {
-      if (a.p_pass !== (d.password || 'admin')) fail('Password admin salah');
       const x = a.p_data || {};
       const names = () => x.names.map(n => n.trim()).filter(Boolean);
       const dropVotes = id => Object.keys(d.votes).forEach(k => d.votes[k] === id && delete d.votes[k]);
@@ -92,7 +91,6 @@
         case 'del_voter': d.voters = d.voters.filter(v => v.id !== x.id); delete d.votes[x.id]; break;
         case 'reset_votes': d.votes = {}; break;
         case 'new_token': d.settings.nom_token = uid() + uid(); break;
-        case 'password': x.password.length >= 8 || fail('Password minimal 8 karakter'); d.password = x.password; break;
       }
       if (a.p_action !== 'get') save(d);
       return {
