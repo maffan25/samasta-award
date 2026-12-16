@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Usulkan Kandidat — Samasta Award</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="style.css">
+<style>
+  .box{padding:22px}
+  h1{font-family:var(--display);font-weight:400;text-transform:uppercase;color:#fff;font-size:clamp(34px,10vw,52px);line-height:1.1;margin-top:22px}
+  .prev{width:150px;aspect-ratio:3/4;object-fit:cover;object-position:top;border-radius:14px;margin:12px auto 0;display:block;background:var(--cream)}
+</style>
+</head>
+<body>
+<main class="stage" style="padding-bottom:40px">
+  <div class="ring a"></div>
+  <header class="brand"><img src="assets/logo.png" alt="Logo Kabinet Samasta"><div><b>BEM STDIIS</b><small>Kabinet Samasta</small></div></header>
+  <h1>Usulkan<br>kandidatmu</h1>
+  <p style="font-weight:700;font-size:14px;margin-top:6px">Satu kementerian/biro mengirim satu nama.</p>
+  <div class="panel box" id="box">Memuat…</div>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+const token = new URLSearchParams(location.search).get('t') || '';
+let photo = '';
+
+async function start(done) {
+  const box = $('#box');
+  try {
+    const { units } = await api('sa_nom_info', { p_token: token });
+    const thanks = done ? `<p style="font-weight:800;color:var(--green);font-size:17px">✅ Kandidat dari ${esc(done)} sudah terkirim.</p>` : '';
+    if (!units.length) { box.innerHTML = thanks + '<p class="note">Semua kementerian dan biro sudah mengirim kandidat. Terima kasih!</p>'; return; }
+    box.innerHTML = thanks + `<form id="f">
+      <label class="f">Kementerian / Biro<select id="unit" required><option value="">— pilih —</option>${units.map(u => `<option>${esc(u)}</option>`).join('')}</select></label>
+      <label class="f">Nama kandidat<input id="name" required minlength="2" maxlength="80" autocomplete="off"></label>
+      <label class="f">Foto kandidat<input id="file" type="file" accept="image/*" required></label>
+      <p style="font-size:12px;margin-top:6px;color:#66747c">Paling bagus: foto setengah badan, tegak. PNG tanpa latar akan tampil paling keren.</p>
+      <img class="prev" id="prev" alt="Pratinjau foto" hidden>
+      <div class="acts"><button class="btn" id="go" style="width:100%">Kirim kandidat</button></div>
+    </form>`;
+    photo = '';
+    $('#file').onchange = async e => {
+      photo = '';
+      if (!e.target.files[0]) return;
+      try { photo = await shrink(e.target.files[0]); $('#prev').src = photo; $('#prev').hidden = false; }
+      catch (x) { toast(x.message); e.target.value = ''; }
+    };
+    $('#f').onsubmit = async e => {
+      e.preventDefault();
+      const unit = $('#unit').value, name = $('#name').value.trim();
+      if (!photo) return toast('Foto belum siap. Pilih ulang fotonya.');
+      if (name.length < 2) return toast('Isi nama kandidat.');
+      if (!confirm(`Kirim "${name}" sebagai kandidat ${unit}? Setelah terkirim hanya admin yang bisa mengubah.`)) return;
+      $('#go').disabled = true;
+      try { await api('sa_nominate', { p_token: token, p_unit: unit, p_name: name, p_photo: photo }); start(unit); scrollTo(0,0); }
+      catch (x) { toast(x.message); $('#go').disabled = false; }
+    };
+  } catch (x) { box.innerHTML = `<p class="note">${esc(x.message)}<br><small>Minta QR terbaru kepada panitia.</small></p>`; }
+}
+start();
+</script>
+</body>
+</html>
