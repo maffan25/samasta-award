@@ -12,23 +12,23 @@
   <div class="ring a"></div><div class="ring b"></div>
   <header class="brand">
     <img src="assets/logo.png" alt="Logo Kabinet Samasta">
-    <div><b>BEM STDIIS</b><small>Kabinet Samasta</small></div>
+    <div><b>Samasta Award</b><small>Top of Member</small></div>
     <span class="demo" id="demo" hidden>MODE DEMO</span>
   </header>
 
   <!-- MENU VOTE -->
   <section id="v-vote">
     <div class="hero">
-      <h1 class="title"><span>Samasta</span><span>Award</span><span id="ttl">Top of Member</span></h1>
+      <div class="intro" id="intro"><span>Pilih yang</span><strong>Terbaik</strong></div>
       <div class="figure" id="figure"><img class="logo" src="assets/logo.png" alt=""></div>
       <div class="tag" id="tag" hidden aria-live="polite"></div>
     </div>
-    <p class="hint">Ketuk foto kandidat untuk melihatnya, lalu tekan kotak putih untuk memilih.</p>
+    <p class="hint">Ketuk foto kandidat untuk melihatnya, lalu tekan tombol Vote.</p>
     <div class="cards" id="cards"><div class="empty">Memuat kandidat…</div></div>
     <div class="bottom">
       <button class="votebox" id="vote" disabled></button>
       <div class="timebox">
-        <small>SISA WAKTU</small>
+        <small>Sisa waktu</small>
         <div class="clock" id="clock"></div>
         <p id="until"></p>
       </div>
@@ -76,10 +76,11 @@ const left = () => Math.max(0, Date.parse(data.settings.deadline || 0) - (Date.n
 const closed = () => !data.settings.voting_open || !left();
 const parts = ms => [ms/864e5, ms/36e5%24, ms/6e4%60, ms/1e3%60].map(n => String(Math.floor(n)).padStart(2,'0'));
 
+function renderTitle() { $('.brand small').textContent = data.settings.title; }
 async function loadData() {
   data = await api('sa_get_public');
   offset = Date.parse(data.settings.server_now) - Date.now();
-  $('#ttl').textContent = data.settings.title;
+  renderTitle();
   renderCards(); tick();
 }
 
@@ -88,7 +89,7 @@ function renderCards() {
   if (!data.candidates.length) { box.innerHTML = '<div class="empty">Belum ada kandidat. Tunggu kiriman dari kementerian dan biro.</div>'; return; }
   box.innerHTML = data.candidates.map((c,i) => `
     <button class="card" style="--i:${i}" data-id="${esc(c.id)}" aria-pressed="${c.id===picked}">
-      <img src="${photoOf(c)}" alt=""><div><b>${esc(c.name)}</b><i>${esc(c.unit)}</i></div>
+      <span class="oval"><img src="${photoOf(c)}" alt=""></span><b>${esc(c.name)}</b><i>${esc(c.unit)}</i>
     </button>`).join('');
 }
 
@@ -96,6 +97,7 @@ function select(id) {
   const c = data.candidates.find(x => x.id === id); if (!c) return;
   picked = id;
   document.querySelectorAll('.card').forEach(e => e.setAttribute('aria-pressed', e.dataset.id === id));
+  $('#intro').hidden = true;
   $('#figure').innerHTML = `<img class="rise" src="${photoOf(c)}" alt="Foto ${esc(c.name)}">`;
   const t = $('#tag'); t.hidden = true; void t.offsetWidth;
   t.innerHTML = `<strong>${esc(c.name)}</strong><em>${esc(c.unit)}</em>`; t.hidden = false;
@@ -197,7 +199,7 @@ setInterval(async () => {
   if (document.hidden) return;
   try {
     const d = await api('sa_get_public'), changed = JSON.stringify(d.candidates) !== JSON.stringify(data.candidates);
-    data = d; offset = Date.parse(d.settings.server_now) - Date.now(); $('#ttl').textContent = d.settings.title;
+    data = d; offset = Date.parse(d.settings.server_now) - Date.now(); renderTitle();
     if (changed) renderCards();
   } catch (e) {}
 }, 45000);
