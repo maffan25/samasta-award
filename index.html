@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Samasta Award — Top of Member</title>
 <link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<main class="stage">
+<main class="stage" style="padding-bottom:40px">
   <div class="ring a"></div><div class="ring b"></div>
   <header class="brand">
     <img src="assets/logo.png" alt="Logo Kabinet Samasta">
@@ -35,20 +35,7 @@
     </div>
   </section>
 
-  <!-- MENU RANKING -->
-  <section id="v-rank" hidden>
-    <div class="pill">
-      <div class="cup">🏆</div>
-      <div><small id="endlbl">Voting berakhir dalam</small><b id="ends">…</b></div>
-    </div>
-    <div id="board"></div>
-  </section>
 </main>
-
-<nav class="nav" role="tablist">
-  <button role="tab" data-v="vote" aria-selected="true">Vote</button>
-  <button role="tab" data-v="rank" aria-selected="false">Ranking</button>
-</nav>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -64,10 +51,10 @@
   </form>
 </dialog>
 
-<script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
-let data = { settings: {}, candidates: [] }, picked = null, results = null, offset = 0, tab = 'vote', boardKey = '';
+let data = { settings: {}, candidates: [] }, picked = null, offset = 0;
 const VOTED = 'samasta_voted';
 const store = { get(k){ try { return localStorage.getItem(k) } catch(e) { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch(e) {} } };
 $('#demo').hidden = !DEMO;
@@ -109,7 +96,7 @@ $('#cards').onclick = e => { const b = e.target.closest('.card'); if (b) select(
 function renderButton() {
   const b = $('#vote'), c = data.candidates.find(x => x.id === picked);
   let label = 'Suaramu', main = 'Pilih kandidat', sub = 'Ketuk salah satu foto', off = true;
-  if (closed()) { label = 'Info'; main = 'Voting ditutup'; sub = 'Lihat hasil di menu Ranking'; }
+  if (closed()) { label = 'Info'; main = 'Voting ditutup'; sub = 'Terima kasih sudah berpartisipasi'; }
   else if (c) { label = 'Vote'; main = 'Vote sekarang'; sub = c.name; off = false; }
   const html = `<span class="label">${label}</span><strong>${main}</strong><span class="sub">${esc(sub)}</span>`;
   b.disabled = off;
@@ -122,8 +109,6 @@ function tick() {
   $('#clock').innerHTML = p.map((n,i) => `<div><b>${n}</b><span>${lbl[i]}</span></div>`).join('');
   $('#until').textContent = closed() ? 'Waktu voting sudah habis.' :
     'Ditutup ' + new Date(data.settings.deadline).toLocaleString('id-ID', { weekday:'long', day:'numeric', month:'long', hour:'2-digit', minute:'2-digit' });
-  $('#endlbl').textContent = closed() ? 'Voting' : 'Voting berakhir dalam';
-  $('#ends').textContent = closed() ? 'Telah ditutup' : `${+p[0]} hari · ${p[1]}:${p[2]}:${p[3]}`;
   renderButton();
 }
 
@@ -144,7 +129,6 @@ $('#form').onsubmit = async e => {
     const r = await api('sa_cast_vote', { p_code: code, p_candidate: picked });
     store.set(VOTED, '1'); $('#dlg').close(); confetti();
     toast(`Terima kasih, ${r.name}! Suaramu sudah masuk.`);
-    boardKey = ''; loadResults();
   } catch (x) { $('#err').textContent = x.message; }
   $('#send').disabled = false;
 };
@@ -157,43 +141,8 @@ function confetti() {
   }
 }
 
-/* ---- ranking ---- */
-async function loadResults() {
-  try { results = await api('sa_get_results'); renderBoard(); } catch (x) { toast(x.message); }
-}
-function renderBoard() {
-  if (!results) return;
-  const votes = Object.fromEntries(results.rows.map(r => [r.id, r.votes]));
-  const list = data.candidates.map(c => ({ ...c, v: votes[c.id] || 0 })).sort((a,b) => b.v - a.v || a.name.localeCompare(b.name));
-  const key = JSON.stringify([results.hidden, list.map(c => [c.id, c.name, c.unit, c.v, c.photo.length])]);
-  if (key === boardKey) return; boardKey = key; // animasi hanya diulang bila ada perubahan
-  const box = $('#board');
-  if (results.hidden) { box.innerHTML = '<div class="panel note">🔒 Ranking masih dirahasiakan panitia. Nantikan pengumumannya!</div>'; return; }
-  if (!list.length) { box.innerHTML = '<div class="panel note">Belum ada kandidat.</div>'; return; }
-  const crown = '<svg class="crown" viewBox="0 0 48 32" aria-hidden="true"><path fill="#f2ab00" d="M4 30 1 8l12 9L24 1l11 16 12-9-3 22z"/></svg>';
-  const any = list[0].v > 0;
-  const spot = (c, n, d) => c ? `<div class="spot p${n}" style="--d:${d}s">
-      <div class="ava">${n===1 && any ? crown : `<span class="n">${n}</span>`}<img src="${photoOf(c)}" alt=""></div>
-      <div class="nm">${esc(c.name)}</div><div class="coins"><span class="coin"></span>${c.v}</div>
-      <div class="block">${n}</div></div>` : '<div></div>';
-  box.innerHTML = `<div class="panel"><div class="podium">${spot(list[1],2,.15)}${spot(list[0],1,0)}${spot(list[2],3,.3)}</div></div>` +
-    (list.length > 3 ? `<div class="panel"><ol class="rows"><li class="head"><span>Rank</span><span></span><span>Kandidat</span><span>Suara</span></li>${
-      list.slice(3).map((c,i) => `<li style="--i:${i}"><b>${i+4}</b><img src="${photoOf(c)}" alt=""><b>${esc(c.name)}<small>${esc(c.unit)}</small></b><span class="v"><span class="coin"></span>${c.v}</span></li>`).join('')
-    }</ol></div>` : '');
-}
-
-document.querySelector('.nav').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  tab = b.dataset.v;
-  document.querySelectorAll('.nav button').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('#v-vote').hidden = tab !== 'vote'; $('#v-rank').hidden = tab !== 'rank';
-  scrollTo(0,0);
-  if (tab === 'rank') { boardKey = ''; loadResults(); }
-};
-
 loadData().catch(x => { $('#cards').innerHTML = `<div class="empty">${esc(x.message)}</div>`; });
 setInterval(tick, 1000);
-setInterval(() => { if (tab === 'rank' && !document.hidden) loadResults(); }, 6000);
 // perbarui daftar kandidat & pengaturan tanpa mengganggu pilihan
 setInterval(async () => {
   if (document.hidden) return;

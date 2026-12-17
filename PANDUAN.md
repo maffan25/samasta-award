@@ -2,8 +2,8 @@
 
 | File | Fungsi |
 |---|---|
-| `index.html` | Menu Vote dan Ranking (untuk anggota) |
-| `admin.html` | Panel admin |
+| `index.html` | Halaman Vote (untuk anggota) |
+| `admin.html` | Panel admin dan Ranking |
 | `usul.html` | Form kandidat, dibuka lewat QR |
 | `config.js` | Sambungan ke Supabase |
 | `supabase.sql` | Database (dijalankan sekali di Supabase, **jangan diunggah ke GitHub**) |
@@ -20,7 +20,7 @@ Di mode demo data hanya ada di browser itu, jadi belum bisa dipakai bersama.
 
 ## Urutan pakai
 1. `alamatmu.vercel.app/admin.html` → **Kementerian/Biro**: isi daftar unit.
-2. **Pengaturan**: atur batas waktu. Kalau mau kejutan, matikan "Ranking boleh dilihat".
+2. **Pengaturan**: atur batas waktu. Ranking hanya ada di admin.
 3. **QR Usulan**: unduh QR, bagikan ke tiap unit.
 4. **Kandidat**: periksa kiriman. Hapus kandidat = unit itu bisa mengirim ulang.
 5. **Pemilih**: tempel nama anggota, kirim kode ke masing-masing lewat tombol "Salin pesan".

@@ -161,7 +161,7 @@ label.f>*{margin-top:5px;font-weight:400}
 @media (max-width:420px){
   .stage{padding-inline:16px}
   .hero{margin-inline:-16px;height:360px}
-  .intro,.tag{left:16px}
+  .intro,.tag{left:6%}
   .ava{width:66px;height:66px}.p1 .ava{width:92px;height:92px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -190,6 +190,8 @@ label.f>*{margin-top:5px;font-weight:400}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .stats div{background:var(--navy);color:#fff;border-radius:14px;padding:12px;text-align:center;font-size:12px}
   .stats b{display:block;font-family:var(--display);font-weight:400;font-size:28px;color:var(--sun)}
+.intro,.tag{left:6%;width:44%;text-align:center}
+.tag strong::after{margin-inline:auto}
 </style>
 </head>
 <body>
@@ -200,7 +202,8 @@ label.f>*{margin-top:5px;font-weight:400}
 
   <div id="app" hidden>
     <nav class="tabs" id="tabs">
-      <button data-t="set" aria-selected="true">Pengaturan</button>
+      <button data-t="rank" aria-selected="true">Ranking</button>
+      <button data-t="set" aria-selected="false">Pengaturan</button>
       <button data-t="unit">Kementerian/Biro</button>
       <button data-t="qr">QR Usulan</button>
       <button data-t="cand">Kandidat</button>
@@ -1632,9 +1635,9 @@ window.QRCodeModel=M['./index'];window.QRLevel=M['./QRErrorCorrectLevel'];})();
 
 </script>
 <script>
-let D = null, tab = 'set', edit = null, newPhoto = null;
+let D = null, tab = 'rank', edit = null, newPhoto = null;
 $('#demo').hidden = !DEMO;
-$('#status').textContent = 'Versi 5 · ' + (DEMO
+$('#status').textContent = 'Versi 6 · ' + (DEMO
   ? 'MODE DEMO: config.js belum terisi'
   : 'Memakai Supabase: ' + window.SAMASTA_CONFIG.SUPABASE_URL.replace('https://', ''));
 const explain = m =>
@@ -1678,6 +1681,21 @@ const link = () => pageUrl('usul.html?t=' + encodeURIComponent(D.settings.nom_to
 const waiting = () => D.units.filter(u => !D.candidates.some(c => c.unit_id === u.id));
 
 const views = {
+  rank() {
+    const list = [...D.candidates].sort((a,b) => b.votes - a.votes || a.name.localeCompare(b.name));
+    const voted = D.voters.filter(v => v.voted).length;
+    const head = `<div class="pill"><div class="cup">🏆</div><div><small>Suara masuk</small><b>${voted} dari ${D.voters.length} anggota</b></div></div>`;
+    if (!list.length) return head + '<div class="panel note">Belum ada kandidat.</div>';
+    const crown = '<svg class="crown" viewBox="0 0 48 32" aria-hidden="true"><path fill="#f2ab00" d="M4 30 1 8l12 9L24 1l11 16 12-9-3 22z"/></svg>';
+    const spot = (c, n, d) => c ? `<div class="spot p${n}" style="--d:${d}s">
+        <div class="ava">${n===1 && c.votes > 0 ? crown : `<span class="n">${n}</span>`}<img src="${photoOf(c)}" alt=""></div>
+        <div class="nm">${esc(c.name)}</div><div class="coins"><span class="coin"></span>${c.votes}</div>
+        <div class="block">${n}</div></div>` : '<div></div>';
+    return head + `<div class="panel"><div class="podium">${spot(list[1],2,.15)}${spot(list[0],1,0)}${spot(list[2],3,.3)}</div></div>` +
+      (list.length > 3 ? `<div class="panel"><ol class="rows"><li class="head"><span>Rank</span><span></span><span>Kandidat</span><span>Suara</span></li>${
+        list.slice(3).map((c,i) => `<li style="--i:${i}"><b>${i+4}</b><img src="${photoOf(c)}" alt=""><b>${esc(c.name)}<small>${esc(unitName(c.unit_id))}</small></b><span class="v"><span class="coin"></span>${c.votes}</span></li>`).join('')
+      }</ol></div>` : '');
+  },
   set() {
     const s = D.settings, voted = D.voters.filter(v => v.voted).length;
     return `<div class="box"><div class="stats">
@@ -1688,7 +1706,6 @@ const views = {
           <label class="f">Batas waktu voting<input type="datetime-local" id="deadline" value="${local(s.deadline)}" required></label>
         </div>
         <label class="check"><input type="checkbox" id="open" ${s.voting_open?'checked':''}> Voting dibuka</label>
-        <label class="check"><input type="checkbox" id="show" ${s.show_results?'checked':''}> Ranking boleh dilihat anggota</label>
         <div class="acts"><button class="btn">Simpan</button></div></form>
       <div class="box"><h2>Zona bahaya</h2><p class="help">Hapus semua suara (misalnya setelah uji coba). Kandidat dan kode pemilih tetap ada.</p>
         <div class="acts"><button class="btn bad" data-a="reset">Reset semua suara</button></div></div>`;
@@ -1758,7 +1775,7 @@ function render() {
   $('#view').innerHTML = views[tab]();
   if (tab === 'qr' && $('#qr')) drawQR();
   const on = (id, fn) => { const f = $(id); if (f) f.onsubmit = async e => { e.preventDefault(); const b = f.querySelector('.btn:not([type=button])'); b.disabled = true; try { await fn(); } catch (x) { toast(x.message); } b.disabled = false; }; };
-  on('#fset', () => act('settings', { title: $('#title').value.trim(), deadline: new Date($('#deadline').value).toISOString(), voting_open: $('#open').checked, show_results: $('#show').checked }, 'Pengaturan disimpan'));
+  on('#fset', () => act('settings', { title: $('#title').value.trim(), deadline: new Date($('#deadline').value).toISOString(), voting_open: $('#open').checked, show_results: false }, 'Pengaturan disimpan'));
   on('#funit', () => act('add_units', { names: $('#names').value.split('\n') }, 'Ditambahkan'));
   on('#fvoter', () => act('add_voters', { names: $('#vnames').value.split('\n') }, 'Kode pemilih dibuat'));
   on('#fcand', async () => {
@@ -1769,6 +1786,14 @@ function render() {
     if (!await act('save_candidate', payload, 'Kandidat disimpan')) edit = was;
   });
 }
+
+setInterval(async () => {
+  if (tab !== 'rank' || !D || document.hidden) return;
+  try {
+    const n = await api('sa_admin', { p_pass: '', p_action: 'get', p_data: {} });
+    if (tab === 'rank' && JSON.stringify(n) !== JSON.stringify(D)) { D = n; render(); }
+  } catch (e) {}
+}, 6000);
 
 const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Disalin'); } catch (e) { prompt('Salin teks ini:', t); } };
 const download = (href, name) => { const a = document.createElement('a'); a.href = href; a.download = name; a.click(); };
